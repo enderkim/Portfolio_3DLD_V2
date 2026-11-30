@@ -1,95 +1,74 @@
-# 포트폴리오 직접 수정 가이드
+# 포트폴리오 수정 가이드
 
-이 폴더가 현재 포트폴리오의 원본입니다.
+현재 저장소는 빌드가 필요 없는 정적 웹사이트입니다. `index.html`을 시작점으로 사용합니다.
 
-`C:\Users\user\Documents\Codex\2026-09-14\new-chat\work\site`
+## 로컬 미리보기
 
-## 가장 적은 크레딧으로 수정하는 방법
+`preview-site.cmd`를 실행하거나 저장소에서 다음 명령을 실행합니다.
 
-1. 아래 파일을 VS Code나 메모장으로 직접 수정합니다.
-2. `preview-site.cmd`를 더블클릭합니다.
-3. 브라우저에서 `http://127.0.0.1:4191/#work`를 확인합니다.
-4. 수정이 모두 끝났을 때만 Codex에 다음 한 문장을 보냅니다.
-
-> `C:\Users\user\Documents\Codex\2026-09-14\new-chat\work\site 변경분을 검수하고 배포만 해줘.`
-
-중간 수정마다 배포를 요청하지 않고 여러 변경을 한 번에 모으면 크레딧을 가장 적게 사용합니다.
-
-## 무엇을 어디서 수정하나요?
-
-### 프로젝트 카드의 제목·기간·배너
-
-파일: `dist/content.js`
-
-- `id: "01"` — OutBreak
-- `id: "02"` — THE BACKROOMS
-- `id: "03"` — Hallgrimskirkja
-- `id: "04"` — MY HOME
-- `title`, `subtitle`, `image`, `period`, `role`, `tools`, `lead` 값을 수정합니다.
-
-### 프로젝트 상세 페이지의 글과 이미지 순서
-
-파일: `dist/outbreak.js`
-
-찾기 기능(`Ctrl+F`)으로 아래 제목을 검색하면 해당 위치로 바로 이동합니다.
-
-- `renderOutbreakCase` — OutBreak 상세
-- `renderBackroomsCase` — THE BACKROOMS 상세
-- `renderHallgrimCase` — Hallgrimskirkja 상세
-- `renderMyHomeCase` — MY HOME 상세
-- `CHECK CARPET` — 체크카펫 전후 비교
-- `TURNTABLE` — 턴테이블 이미지
-- `FINAL FRAMES` 또는 `Final Frames` — 마지막 갤러리
-
-이미지를 바꾸려면 `<img src="assets/파일명.png" ...>`의 파일명만 바꾸면 됩니다.
-
-### 이미지 파일 넣기
-
-폴더: `dist/assets`
-
-1. 새 이미지를 이 폴더에 복사합니다.
-2. 영문 소문자와 하이픈으로 파일명을 정합니다. 예: `myhome-carpet-after.png`
-3. `dist/outbreak.js` 또는 `dist/content.js`에서 같은 파일명을 사용합니다.
-
-기존 파일을 덮어쓸 때 브라우저 캐시가 남을 수 있으므로 가능하면 새 파일명을 사용하세요.
-
-### 크기·간격·배치 수정
-
-파일: `dist/outbreak.css`
-
-MY HOME 관련 스타일은 `.mh-`로 시작합니다.
-
-- `.mh-craft-grid` — 프랍 카드 전체 배열
-- `.mh-process-strip` — 작은 과정 이미지 배열
-- `.mh-process-projector` — 빔프로젝터 3장 배열
-- `.mh-carpet-compare` — 체크카펫 전후 비교
-- `.mh-final-grid` — 마지막 갤러리
-
-CSS가 익숙하지 않으면 이 파일은 직접 수정하지 않고, 원하는 배치 변경을 한 번에 모아서 Codex에 요청하는 편이 안전합니다.
-
-## 이미지 순서만 바꾸는 예시
-
-아래처럼 `<img>` 태그의 순서를 바꾸면 화면 순서도 바뀝니다.
-
-```html
-<img src="assets/photo-01.png" alt="첫 번째 이미지">
-<img src="assets/photo-02.png" alt="두 번째 이미지">
+```powershell
+node tools/preview-site.mjs 4191
 ```
 
-`photo-02.png`를 먼저 보이게 하려면 두 줄의 위치를 서로 바꿉니다.
+브라우저: http://127.0.0.1:4191/#home
 
-## 수정할 때 지켜야 할 것
+수정 후 새로고침하면 반영됩니다. 서버 종료는 Ctrl+C입니다.
 
-- 따옴표(`"`)와 꺾쇠(`< >`)를 지우지 않습니다.
-- 이미지 경로는 항상 `assets/파일명` 형식을 유지합니다.
-- 파일 수정 전 복사본을 만들어두면 안전합니다.
-- 라이브 사이트 주소는 직접 수정되지 않습니다. 로컬 확인 후 마지막에 배포가 필요합니다.
-- `dist/index.html`의 `?v=숫자`는 배포할 때 Codex가 갱신하므로 직접 건드리지 않아도 됩니다.
+## 수정 위치
 
-## 추천 작업 흐름
+| 파일 | 내용 |
+| --- | --- |
+| `index.html` | 사이트 기본 구조, 메뉴, Contact 이메일 |
+| `style.css` | Pretendard, 색상, 여백, 반응형 레이아웃, 전환 스타일 |
+| `damascus.js` | 흑백·회색 다마스쿠스 층, 눈 모양 결, 내부 꿀렁임, 확장·분리·소멸 |
+| `app.js` | 프로젝트 선택, 주소 이동, 고정 설명, 섹션 요약, 이미지 확대, 이메일 복사 |
+| `content.js` | 프로젝트 기간, 역할, 사용 툴, 소개와 배너 |
+| `outbreak.js` | 네 프로젝트의 실제 이미지, 영상, 상세 설명과 작업 근거 |
+| `outbreak.css` | 기존 프로젝트별 미디어 배치. `style.css`가 새 작품집 스타일을 적용 |
+| `biography.js` | 기존 소개 및 수상·현장 경험 콘텐츠 |
+| `assets/` | 실제 작품 이미지 및 영상 |
+| `assets/fonts/` | 로컬 Pretendard Variable 및 OFL 라이선스 |
 
-1. 이미지와 문구를 한 폴더에 모읍니다.
-2. `content.js`와 `outbreak.js`를 한 번에 수정합니다.
-3. `preview-site.cmd`로 여러 번 무료 확인합니다.
-4. 이상이 없을 때 배포만 한 번 요청합니다.
+이메일을 바꿀 때는 `index.html`과 `app.js`의 주소를 함께 수정합니다.
 
+## 경험 구조
+
+- 메인 심볼을 선택하면 해당 프로젝트의 문양으로 약 1.7초 동안 변형됩니다.
+- 모든 선은 위아래 순서와 공통 흐름을 유지합니다. 변형 도중 다른 문양을 선택해도 현재 보이는 형태에서 연속적으로 이어집니다.
+- 선택한 심볼을 한 번 더 클릭하거나 터치하면 프로젝트로 진입합니다. 심볼 바깥의 강 선을 클릭하거나 터치하면 선택이 풀립니다.
+- `작품 안으로`를 선택하면 기존 심볼 SVG Path가 실제 상세 페이지의 마스크가 됩니다. 약 2.5초 동안 제목 위치로 이동·확대하며, 상세 DOM의 위치와 배율은 고정됩니다. `shape-transition.js`가 좌표·전체 화면 포함 크기·리사이즈를 계산합니다.
+- Index는 전환을 건너뛰고 프로젝트로 바로 이동합니다.
+- 데스크톱 상세는 왼쪽 약 35% 설명 고정 / 오른쪽 약 65% 작품 흐름입니다.
+- 왼쪽 진행 표시를 누르면 섹션으로 이동합니다. 위로 스크롤하면 이전 설명으로 돌아갑니다.
+- 모바일에서는 설명과 작품이 순차적으로 나타납니다.
+- 마지막에서 다음 프로젝트 또는 강으로 복귀를 선택합니다. 자동으로 넘어가지 않습니다.
+- 모션 감소 설정, 모션 일시정지, 전환 건너뛰기와 키보드 탐색을 지원합니다.
+- 이미지를 누르면 원본 비율로 확대합니다. Escape로 닫을 수 있습니다.
+
+## 프로젝트 주소
+
+GitHub Pages의 별도 서버 설정 없이 공유할 수 있는 해시 주소입니다.
+
+- `#project/outbreak`
+- `#project/backrooms`
+- `#project/hallgrimskirkja`
+- `#project/my-home`
+
+그 외: `#home`, `#index`, `#about`, `#experience`, `#contact`.
+
+## 검사
+
+```powershell
+node --check app.js
+node --check damascus.js
+node tools/check-site.mjs
+node tools/check-reveal.mjs
+```
+
+`check-site.mjs`는 네 프로젝트의 렌더링, 리소스 경로, 폰트 파일, 문양 좌표, 모션 감소, 일시정지, 탭 비활성화, 전환 건너뛰기를 검사합니다.
+
+## 배포
+
+기존 `.github/workflows/deploy-pages.yml`을 유지합니다. `main`에 push하면 GitHub Pages 워크플로가 실행됩니다. 로컬 수정만으로 라이브 사이트는 바뀌지 않습니다.
+
+이전 디자인의 `paging.js`, `motion.js`, `octopus.js`, `viewport.js`, `damascus.css`는 보존되어 있지만 현재 페이지에서 로드하지 않습니다.

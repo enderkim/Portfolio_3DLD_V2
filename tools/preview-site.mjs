@@ -16,9 +16,11 @@ const mimeTypes = {
   ".jpg": "image/jpeg",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".mp4": "video/mp4",
   ".png": "image/png",
   ".svg": "image/svg+xml",
-  ".webp": "image/webp"
+  ".webp": "image/webp",
+  ".woff2": "font/woff2"
 };
 
 const server = http.createServer((request, response) => {
@@ -48,7 +50,7 @@ const server = http.createServer((request, response) => {
 server.listen(port, "127.0.0.1", () => {
   console.log("");
   console.log("포트폴리오 로컬 미리보기");
-  console.log(`http://127.0.0.1:${port}/#work`);
+  console.log(`http://127.0.0.1:${port}/#home`);
   console.log("");
   console.log("수정 후 브라우저를 새로고침하세요. 종료는 Ctrl+C입니다.");
 });
