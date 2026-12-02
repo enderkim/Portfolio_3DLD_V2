@@ -26,19 +26,21 @@ function animationEnvironment(reducedMotion, width = 390, height = 844) {
   let now = 0, frameId = 0;
   const queue = new Map(), listeners = new Map();
   let points = 0;
-  let paths = [], activePath = [];
+  let paths = [], activePath = [], symbols=[];
   const ctx = {clearRect() {paths = [];}, setTransform() {}, beginPath() {activePath = [];}, closePath() {},
     fill() {paths.push(activePath); assert(this.globalAlpha >= 0 && this.globalAlpha <= 1);},
     moveTo(x,y) {assert(Number.isFinite(x) && Number.isFinite(y)); activePath.push(y);},
     lineTo(x,y) {assert(Number.isFinite(x) && Number.isFinite(y)); activePath.push(y); points++;}};
   const doc = {hidden:false, querySelector:()=>({getContext:()=>ctx,style:{}}), addEventListener:(name, fn)=>listeners.set(name,fn)};
-  const win = {addEventListener(){}, dispatchEvent(){}};
+  const win = {addEventListener:(name,fn)=>listeners.set(name,fn), dispatchEvent(event){if(event.type==='riverframe')symbols=event.detail;}};
   const scope = vm.createContext({Math, window:win, document:doc, innerWidth:width, innerHeight:height, devicePixelRatio:2,
     matchMedia:()=>({matches:reducedMotion,addEventListener(){}}), performance:{now:()=>now},
     requestAnimationFrame:fn=>{queue.set(++frameId,fn);return frameId;}, cancelAnimationFrame:id=>queue.delete(id),
     CustomEvent:class {constructor(type, init) {this.type=type;this.detail=init.detail;}}});
+  vm.runInContext(read('fluid-flow.js'), scope);
   vm.runInContext(read('damascus.js'), scope);
-  return {river:win.river, doc, listeners, queue, get points(){return points;}, get paths(){return paths;},
+  return {river:win.river, doc, listeners, queue, get points(){return points;}, get paths(){return paths;},get symbols(){return symbols;},
+    pointer(x,y,time){now=time;listeners.get('pointermove')({clientX:x,clientY:y,pointerType:'mouse'});},
     step(time) {now=time; const callbacks=[...queue.values()];queue.clear();callbacks.forEach(fn=>fn(now));}};
 }
 const reduced = animationEnvironment(true);
@@ -62,6 +64,18 @@ let skipped = false;
 normal.river.tween({dissolve:1}, 2000).then(()=>skipped=true);
 normal.river.finish(); await Promise.resolve(); assert(skipped, 'Skip must resolve pending navigation');
 assert(normal.points > 0);
+const untouched=animationEnvironment(false,800,900),hovered=animationEnvironment(false,800,900);
+untouched.step(0);hovered.step(0);
+for(let t=16;t<=480;t+=16){hovered.pointer(300+t*.4,500,t);untouched.step(t);hovered.step(t);}
+assert.equal(JSON.stringify(hovered.symbols),JSON.stringify(untouched.symbols),'Hover must never displace project symbols');
+// Horizontal-only drag moves x; verify vertical drag affects the actual painted y too.
+for(let t=496;t<=800;t+=16){hovered.pointer(492,500+(t-480)*.35,t);untouched.step(t);hovered.step(t);}
+assert(hovered.paths.some((line,i)=>line.some((y,x)=>Math.abs(y-untouched.paths[i][x])>1)),'Actual river paint responds to directional flow');
+assert.equal(JSON.stringify(hovered.symbols),JSON.stringify(untouched.symbols));
+hovered.river.setHoverEnabled(false);hovered.river.pause(true);untouched.river.pause(true);
+for(let t=816;t<=5800;t+=16){hovered.pointer(0,0,t);hovered.step(t);untouched.step(t);}
+continuous(untouched.paths,hovered.paths);
+assert.equal(hovered.queue.size,0,'Entry settles hover even with ambient motion paused');
 function ordered(env) {
   if (!env.paths.length) return;
   assert.equal(env.paths.length, 52, 'Forty material bands and twelve nested eye surfaces');

@@ -31,5 +31,6 @@ body[data-view=project] .site-header{position:sticky;top:0}.project-view{display
 /* Only the silhouette transforms. The real page keeps its final layout. */
 .project-mask-layer{position:fixed;left:0;top:0;height:100dvh;z-index:35;overflow:clip;background:var(--paper);pointer-events:none}
 .project-mask-layer>.site-header{position:relative;top:0}
+.project-entry-shade{position:fixed;inset:0;z-index:34;pointer-events:none;background:#000;opacity:0}
 .shape-entering .symbol-label{visibility:hidden}
 .shape-entering .skip-transition{z-index:40}

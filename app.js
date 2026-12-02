@@ -13,6 +13,7 @@
   let chapters = [], chapterIndex = -1, scrollFrame = 0, returnObserver = null, imageOpener = null;
   let paused = false;
   let revealController = null, revealCleanup = null;
+  const entryDimming={opacity:.18,duration:700,easing:'cubic-bezier(.42,0,.58,1)'};
   const summaries = {
     'Goal and Role': ['경험과 기여', '전장 2개 구역을 설계하고, 그중 1개 구역을 실제 플레이 가능한 공간으로 구현했습니다. 매치 시스템과 좀비 AI는 팀 작업입니다.'],
     'Design Goals and World Map': ['전장의 구조', '전체 섬에서 마트·주택가·중앙 아파트·바리케이드를 하나의 플레이 구역으로 연결했습니다.'],
@@ -171,6 +172,7 @@
   }
   function showView(view, i = -1, preserveRiver = false, prepared = false) {
     current = view; activeProject = i;
+    window.river.setHoverEnabled(view==='home');
     document.body.dataset.view = view;
     for (const key of ['home','index','project','about','experience','contact']) $(`#${key}-view`).hidden = key !== view;
     document.querySelectorAll('.site-header nav a').forEach(a => {if (a.hash === `#${view}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');});
@@ -210,13 +212,15 @@
     const projectGutter=probe.getBoundingClientRect().width-probeContent.getBoundingClientRect().width;probe.remove();
     const savedBodyStyle=document.body.getAttribute('style');
     const header=$('.site-header');
-    window.river.pause(true);
+    window.river.setHoverEnabled(false);window.river.pause(true);
     // The final project DOM is rendered once, at its final viewport size.
     renderProject(i);
     const layer=document.createElement('div');layer.className='project-mask-layer';layer.inert=true;
     const headerCopy=header.cloneNode(true);headerCopy.setAttribute('aria-hidden','true');
     layer.append(headerCopy,page);page.hidden=false;
-    layer.style.visibility='hidden';document.body.append(layer);
+    const shade=document.createElement('div');shade.className='project-entry-shade';shade.setAttribute('aria-hidden','true');
+    layer.style.visibility='hidden';document.body.append(shade,layer);
+    let dimAnimation=null;
     const resize=()=>{
       const width=innerWidth-gutter;
       document.body.style.width=`${width}px`;layer.style.width=`${innerWidth-projectGutter}px`;
@@ -228,15 +232,16 @@
     let released=false;
     const cleanup=()=>{
       if(released)return;released=true;
-      parent.insertBefore(page,next);layer.remove();
+      parent.insertBefore(page,next);layer.remove();dimAnimation?.cancel();shade.remove();
       if(savedBodyStyle===null)document.body.removeAttribute('style');else document.body.setAttribute('style',savedBodyStyle);
       document.body.classList.remove('shape-entering');header.inert=false;
       $('#main').inert=false;$('#skip-transition').hidden=true;
-      revealController=null;revealCleanup=null;window.river.pause(paused);
+      revealController=null;revealCleanup=null;window.river.pause(paused);window.river.setHoverEnabled(current==='home');
     };
     revealCleanup=cleanup;
     revealController=window.ProjectReveal.start({path:symbolPath,index:i,layer,title:$('#project-title'),onResize:resize});
     layer.style.visibility='visible';
+    dimAnimation=shade.animate([{opacity:0},{opacity:entryDimming.opacity}],{duration:entryDimming.duration,easing:entryDimming.easing,fill:'forwards'});
     $('#skip-transition').hidden=false;$('#skip-transition').focus({preventScroll:true});
     const result=await revealController.promise;
     // Remove lower content and hand off this same DOM in the same paint cycle.

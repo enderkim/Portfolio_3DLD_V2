@@ -10,8 +10,13 @@
   let target = 0, morphStart = -10000, origin = .5;
   let width = innerWidth, height = innerHeight, clock = 0, last = null, frame = 0;
   let paused = false, visible = true, transition = null, bounds = null;
-  const pointer = {x: .5, strength: 0};
-  let pointerTarget = 0;
+  const fluid=window.FluidFlow.create();
+  const displaced={x:0,y:0};
+  let hoverEnabled=true;
+  function vertex(x,y,first=false) {
+    fluid.map(x,y,displaced);
+    if(first)ctx.moveTo(displaced.x,displaced.y);else ctx.lineTo(displaced.x,displaced.y);
+  }
   const state = { expansion: 0, dissolve: 0, opacity: 1 };
   const count = 41;
   const palette = ['#161715', '#c3c3c0', '#555653', '#faf9f5', '#b3b4b1', '#171816', '#f5f3ed', '#686966'];
@@ -125,8 +130,6 @@
         currentWeights[step * 5 + k] = weight;
         if (weight > 0) {profiles[k] = profile(u, k); center += field(profiles[k], 0) * weight;}
       }
-      // Pointer response is a shared bend, so it cannot reorder the layers.
-      const bend = pointer.strength * .006 * gaussian(x, pointer.x, .15);
       const totalWidth = materialWidths(u, breath);
       let q = -1;
       for (let line = 0; line < count; line++) {
@@ -136,7 +139,7 @@
           const weight = currentWeights[step * 5 + k];
           if (weight > 0) y += field(profiles[k], q) * weight;
         }
-        hitLines[line].y[step] = cy + (center + bend) * baseScale * (1 - expansion)
+        hitLines[line].y[step] = cy + center * baseScale * (1 - expansion)
           + (y - center) * scale + q * separation * height * .65;
       }
     }
@@ -148,9 +151,9 @@
       ctx.beginPath();
       for (let step = 0; step <= samples; step++) {
         const px = step / samples * width, py = mix(top[step], bottom[step], inset);
-        if (!step) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        vertex(px,py,!step);
       }
-      for (let step = samples; step >= 0; step--) ctx.lineTo(step / samples * width, mix(top[step], bottom[step], 1 - inset));
+      for (let step = samples; step >= 0; step--) vertex(step / samples * width, mix(top[step], bottom[step], 1 - inset));
       ctx.closePath(); ctx.fillStyle = palette[line % palette.length]; ctx.fill();
     }
     // Nested lens-shaped inclusions stay within their parent material layer.
@@ -170,12 +173,13 @@
           const center = .5 + .045 * Math.sin(t * 6 + breath + eye.phase);
           const fraction = .5 + (center - .5 + (side ? 1 : -1) * size * swell) * (1 - inset * 2);
           const y = mix(low, high, fraction);
-          if (!side && !j) ctx.moveTo(x * width, y); else ctx.lineTo(x * width, y);
+          vertex(x*width,y,!side&&!j);
         }
         ctx.closePath(); ctx.fillStyle = color; ctx.fill();
       }
     }
     ctx.globalAlpha = 1;
+    // Symbols read untouched material coordinates, never the hover deformation.
     const points = [.16, .39, .63, .84].map((baseX, i) => {
       const x = baseX + Math.sin(clock * .00025 + i * 2) * .008;
       const s = x * samples, left = Math.floor(s), right = Math.min(samples, left + 1);
@@ -188,7 +192,8 @@
     frame = 0;
     const dt = last === null ? 0 : Math.min(40, now - last); last = now;
     if (!paused && !reduced.matches && visible) clock += dt;
-    if (!paused && !reduced.matches) pointer.strength += (pointerTarget - pointer.strength) * (1 - Math.exp(-dt / 200));
+    // Entry freezes ambient motion but lets existing hover displacement settle.
+    if (!reduced.matches && (!paused || !hoverEnabled)) fluid.update(dt,now);
     const morphing = !reduced.matches && now - morphStart < 1700;
     if (transition) {
       const p = reduced.matches || transition.duration === 0 ? 1 : clamp((now - transition.start) / transition.duration);
@@ -197,12 +202,14 @@
       if (p === 1) {const done = transition.resolve; transition = null; done();}
     }
     draw();
-    if (!document.hidden && (transition || morphing || (visible && !paused && !reduced.matches))) frame = requestAnimationFrame(tick);
+    if (!document.hidden && (transition || morphing || (visible && !reduced.matches && (!paused || (!hoverEnabled && fluid.active))))) frame = requestAnimationFrame(tick);
   }
   function wake() {if (!frame && !document.hidden) {last = null; frame = requestAnimationFrame(tick);}}
   window.river = {
     hitTest(x, y, radius = 10) {
       if (!visible || !ctx || !hitSamples || x < 0 || x > width) return false;
+      const original=fluid.inverse(x,y);x=original.x;y=original.y;
+      if(x<0 || x>width)return false;
       const dx = width / hitSamples;
       // Filled material is selectable too, including the centre of a broad band.
       const s = x / dx, left = Math.min(hitSamples, Math.floor(s)), right = Math.min(hitSamples, left + 1);
@@ -230,8 +237,9 @@
       target = index + 1; origin = x; morphStart = performance.now(); wake();
     },
     setBounds(rect) {bounds = rect; draw();},
-    show(value) {visible = value; draw(); wake();},
+    show(value) {visible = value; if(!value)fluid.clear(); draw(); wake();},
     pause(value) {paused = value; wake();},
+    setHoverEnabled(value) {hoverEnabled=value;fluid.setEnabled(value);wake();},
     reset() {Object.assign(state, {expansion: 0, dissolve: 0, opacity: 1}); this.select(-1);},
     tween(to, duration = 1000) {
       if (transition) {transition.resolve(); transition = null;}
@@ -240,10 +248,14 @@
     finish() {if (transition) {Object.assign(state, transition.to); const done = transition.resolve; transition = null; draw(); done();}},
     get reduced() {return reduced.matches;}
   };
-  window.addEventListener('pointermove', e => {pointer.x = e.clientX / width; pointerTarget = Math.abs(e.clientY / height - .56) < .2 ? 1 : 0;}, {passive: true});
-  document.addEventListener('pointerleave', () => {pointerTarget = 0;});
+  window.addEventListener('pointermove', e => {
+    if(!visible || paused || reduced.matches || !hoverEnabled || e.pointerType==='touch')return;
+    fluid.move(e.clientX,e.clientY,performance.now());wake();
+  }, {passive:true});
+  document.addEventListener('pointerleave', () => {fluid.leave();wake();});
+  window.addEventListener('blur', () => {fluid.leave();});
   window.addEventListener('resize', fit);
   document.addEventListener('visibilitychange', () => {if (document.hidden) {cancelAnimationFrame(frame); frame = 0;} else wake();});
-  reduced.addEventListener('change', wake);
+  reduced.addEventListener('change', () => {if(reduced.matches)fluid.clear();wake();});
   fit(); wake();
 })();
